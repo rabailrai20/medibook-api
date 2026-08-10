@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+  generator client {
+  provider = "prisma-client-js"
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+id Int @id @default(autoincrement())
+name String
+email String @unique
+password String
+role Role @default(PATIENT)
+createdAt DateTime @default(now())
+doctorProfile Doctor?
+appointments Appointment[] @relation("PatientAppointments")
+}
+model Doctor {
+id Int @id @default(autoincrement())
+userId Int @unique
+user User @relation(fields: [userId], references: [id])
+specialty String
+bio String?
+schedules DoctorSchedule[]
+appointments Appointment[]
+}
+model DoctorSchedule {
+id Int @id @default(autoincrement())
+doctorId Int
+doctor Doctor @relation(fields: [doctorId], references: [id])
+dayOfWeek Int // 0 = Sunday, 6 = Saturday
+startTime String // "09:00"
+endTime String // "17:00"
+slotMinutes Int @default(30)
+}
+model Appointment {
+id Int @id @default(autoincrement())
+patientId Int
+patient User @relation("PatientAppointments", fields:[patientId], references: [id])
+doctorId Int
+doctor Doctor @relation(fields: [doctorId], references:[id])
+date DateTime // the actual appointment datetime (UTC)
+status AppointmentStatus @default(SCHEDULED)
+notes String?
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+}
+enum Role {
+ADMIN
+DOCTOR
+PATIENT
+}
+enum AppointmentStatus {
+SCHEDULED
+CONFIRMED
+COMPLETED
+CANCELLED
+NO_SHOW
+}
